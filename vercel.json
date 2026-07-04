@@ -1,0 +1,11 @@
+{
+  "framework": "nextjs",
+  "installCommand": "npm install",
+  "buildCommand": "npx prisma generate && next build",
+  "outputDirectory": ".next",
+  "regions": ["iad1"],
+  "crons": [],
+  "env": {
+    "NEXT_PUBLIC_APP_URL": "@next_public_app_url"
+  }
+}

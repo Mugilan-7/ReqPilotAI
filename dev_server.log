@@ -1,0 +1,167 @@
+﻿Γû▓ Next.js 16.2.10 (Turbopack)
+- Local:         http://localhost:3001
+- Network:       http://10.67.72.185:3001
+- Environments: .env
+Γ£ô Ready in 481ms
+
+Γùï Compiling / ...
+ GET / 200 in 5.5s (next.js: 4.6s, proxy.ts: 233ms, application-code: 655ms)
+ GET / 200 in 199ms (next.js: 7ms, proxy.ts: 8ms, application-code: 184ms)
+ GET / 200 in 182ms (next.js: 4ms, proxy.ts: 6ms, application-code: 172ms)
+ GET / 200 in 176ms (next.js: 5ms, proxy.ts: 7ms, application-code: 164ms)
+node.exe : Persisting failed: Unable to write SST file 00000032.sst
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Persisting fail...le 00000032.sst:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+Caused by:
+    The system cannot find the path specified. (os error 3)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+
+-----
+[1m[31mFATAL[39m[0m: An unexpected Turbopack error occurred. A panic log has been written to 
+C:\Users\mugil\AppData\Local\Temp\next-panic-871456f744e4ceaccf3fabf7e0b50bc7.log.
+
+To help make Turbopack better, report this error by clicking here: https://bugs.nextjs.org/search?category=turbopack-er
+ror-report&title=Turbopack%20Error%3A%20%5Bproject%5D%2Fsrc%2Fapp%2Fglobals.css%20%5Bapp-client%5D%20%28css%29&body=Tur
+bopack%20version%3A%20%60v16.2.10%60%0ANext.js%20version%3A%20%600.0.0%60%0A%0AError%20message%3A%0A%60%60%60%0A%5Bproj
+ect%5D%2Fsrc%2Fapp%2Fglobals.css%20%5Bapp-client%5D%20%28css%29%0A%0ACaused%20by%3A%0A-%20creating%20new%20process%0A-%
+20node%20process%20exited%20before%20we%20could%20connect%20to%20it%20with%20exit%20code%3A%201%0A%0ADebug%20info%3A%0A
+-%20Execution%20of%20subscribe_issues_and_diags_operation%20failed%0A-%20Execution%20of%20%3CAppEndpoint%20as%20Endpoin
+t%3E%3A%3Aserver_changed%20failed%0A-%20Execution%20of%20%2AProject%3A%3Aserver_changed%20failed%0A-%20Execution%20of%2
+0%2AAppEndpointOutput%3A%3Aserver_assets%20failed%0A-%20Execution%20of%20AppEndpoint%3A%3Aoutput%20failed%0A-%20Executi
+on%20of%20AppProject%3A%3Aapp_module_graphs%20failed%0A-%20Execution%20of%20%2A%3CAppEndpoint%20as%20Endpoint%3E%3A%3Aa
+dditional_entries%20failed%0A-%20Execution%20of%20ModuleGraph%3A%3Afrom_graphs%20failed%0A-%20Execution%20of%20ModuleGr
+aph%3A%3Acreate%20failed%0A-%20Execution%20of%20SingleModuleGraph%3A%3Anew_with_entries_visited_intern%20failed%0A-%20%
+5Bproject%5D%2Fsrc%2Fapp%2Fglobals.css%20%5Bapp-client%5D%20%28css%29%0A-%20Execution%20of%20primary_chunkable_referenc
+ed_modules%20failed%0A-%20Execution%20of%20%3CCssModule%20as%20Module%3E%3A%3Areferences%20failed%0A-%20Execution%20of%
+20parse_css%20failed%0A-%20Execution%20of%20%3CPostCssTransformedAsset%20as%20Asset%3E%3A%3Acontent%20failed%0A-%20Exec
+ution%20of%20PostCssTransformedAsset%3A%3Aprocess%20failed%0A-%20Execution%20of%20evaluate_webpack_loader%20failed%0A-%
+20creating%20new%20process%0A-%20node%20process%20exited%20before%20we%20could%20connect%20to%20it%20with%20exit%20code
+%3A%201%0A%20%20Process%20output%3A%0A%20%20%0A%20%20Process%20error%20output%3A%0A%20%20node%3Ainternal%2Fmodules%2Fcj
+s%2Floader%3A1459%0A%20%20%20%20throw%20err%3B%0A%20%20%20%20%5E%0A%20%20%0A%20%20Error%3A%20Cannot%20find%20module%20%
+27D%3A%5CReqPilotAI%5C.next%5Cdev%5Cbuild%5C56416d4ae4ce586f.js%27%0A%20%20%20%20%20%20at%20Module._resolveFilename%20%
+28node%3Ainternal%2Fmodules%2Fcjs%2Floader%3A1456%3A15%29%0A%20%20%20%20%20%20at%20defaultResolveImpl%20%28node%3Ainter
+nal%2Fmodules%2Fcjs%2Floader%3A1066%3A19%29%0A%20%20%20%20%20%20at%20resolveForCJSWithHooks%20%28node%3Ainternal%2Fmodu
+les%2Fcjs%2Floader%3A1071%3A22%29%0A%20%20%20%20%20%20at%20Module._load%20%28node%3Ainternal%2Fmodules%2Fcjs%2Floader%3
+A1242%3A25%29%0A%20%20%20%20%20%20at%20wrapModuleLoad%20%28node%3Ainternal%2Fmodules%2Fcjs%2Floader%3A255%3A19%29%0A%20
+%20%20%20%20%20at%20Module.executeUserEntryPoint%20%5Bas%20runMain%5D%20%28node%3Ainternal%2Fmodules%2Frun_main%3A154%3
+A5%29%0A%20%20%20%20%20%20at%20node%3Ainternal%2Fmain%2Frun_main_module%3A33%3A47%20%7B%0A%20%20%20%20code%3A%20%27MODU
+LE_NOT_FOUND%27%2C%0A%20%20%7D%0A%20%20%0A%20%20Node.js%20v24.14.1%0A%60%60%60&labels=Turbopack,Turbopack%20Panic%20Bac
+ktrace
+-----
+
+Γ£ô Compiled in 16.9s
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Γ£ô Compiled in 11ms
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Persisting failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
+Compaction failed: Another write batch or compaction is already active (Only a single write operations is allowed at a 
+time)
