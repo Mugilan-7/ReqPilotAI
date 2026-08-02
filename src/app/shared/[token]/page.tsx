@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, use } from 'react'
+import { useState, useEffect, use } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Sparkles, Loader2, AlertTriangle } from 'lucide-react'
@@ -11,16 +11,25 @@ export default function SharedDocumentPage({ params }: { params: Promise<{ token
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  useState(() => {
+  useEffect(() => {
+    let active = true
     fetch(`/api/shared/${token}`)
       .then((r) => r.json())
       .then((data) => {
+        if (!active) return
         if (data.success) setDoc(data.data)
         else setError(data.error || 'Document not found')
       })
-      .catch(() => setError('Failed to load document'))
-      .finally(() => setLoading(false))
-  })
+      .catch(() => {
+        if (active) setError('Failed to load document')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [token])
 
   return (
     <div className="bg-background min-h-screen">

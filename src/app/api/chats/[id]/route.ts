@@ -7,7 +7,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const session = await requireAuth()
     const { id } = await params
 
-    const chat = await prisma.chat.findFirst({
+    const chat = await prisma.conversation.findFirst({
       where: { id, userId: session.userId },
       include: {
         messages: {
@@ -32,7 +32,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const { id } = await params
     const { title } = await req.json()
 
-    const chat = await prisma.chat.findFirst({
+    const chat = await prisma.conversation.findFirst({
       where: { id, userId: session.userId },
     })
 
@@ -40,7 +40,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       return Response.json({ success: false, error: 'Chat not found' }, { status: 404 })
     }
 
-    const updated = await prisma.chat.update({
+    const updated = await prisma.conversation.update({
       where: { id },
       data: { title },
     })
@@ -56,7 +56,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const session = await requireAuth()
     const { id } = await params
 
-    const chat = await prisma.chat.findFirst({
+    const chat = await prisma.conversation.findFirst({
       where: { id, userId: session.userId },
     })
 
@@ -64,7 +64,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       return Response.json({ success: false, error: 'Chat not found' }, { status: 404 })
     }
 
-    await prisma.chat.delete({ where: { id } })
+    await prisma.conversation.delete({ where: { id } })
 
     return Response.json({ success: true, message: 'Chat deleted' })
   } catch {

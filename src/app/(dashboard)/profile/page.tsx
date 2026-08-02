@@ -1,12 +1,31 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Loader2, Save, Eye, EyeOff, LogOut, User, Mail, Shield } from 'lucide-react'
+import {
+  Loader2,
+  Save,
+  Eye,
+  EyeOff,
+  LogOut,
+  User,
+  Mail,
+  Shield,
+  Monitor,
+  Trash2,
+} from 'lucide-react'
+
+interface Session {
+  id: string
+  userAgent: string | null
+  ipAddress: string | null
+  createdAt: string
+  expiresAt: string
+}
 
 export default function ProfilePage() {
   const { user, updateProfile, logout, loading } = useAuth()
@@ -17,11 +36,39 @@ export default function ProfilePage() {
   const [showCurrent, setShowCurrent] = useState(false)
   const [showNew, setShowNew] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
+  const [sessions, setSessions] = useState<Session[]>([])
+  const [sessionsLoading, setSessionsLoading] = useState(true)
+  const [revoking, setRevoking] = useState<string | null>(null)
+
+  useEffect(() => {
+    let mounted = true
+    fetch('/api/auth/sessions')
+      .then((res) => res.json())
+      .then((data) => {
+        if (mounted) setSessions(data.data || [])
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setSessionsLoading(false)
+      })
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  const formatUA = (ua: string | null) => {
+    if (!ua) return 'Unknown device'
+    if (ua.includes('Chrome')) return 'Chrome'
+    if (ua.includes('Firefox')) return 'Firefox'
+    if (ua.includes('Safari') && !ua.includes('Chrome')) return 'Safari'
+    if (ua.includes('Edge')) return 'Edge'
+    return 'Browser'
+  }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    setMessage('')
+    setMessage(null)
     setSaving(true)
     const data: Record<string, unknown> = { name: name || user?.name }
     if (newPassword) {
@@ -31,9 +78,9 @@ export default function ProfilePage() {
     const result = await updateProfile(data)
     setSaving(false)
     if (result.error) {
-      setMessage(result.error)
+      setMessage({ text: result.error, type: 'error' })
     } else {
-      setMessage('Profile updated successfully')
+      setMessage({ text: 'Profile updated successfully', type: 'success' })
       setCurrentPassword('')
       setNewPassword('')
     }
@@ -42,6 +89,22 @@ export default function ProfilePage() {
   const handleLogout = async () => {
     await logout()
     router.push('/login')
+  }
+
+  const handleRevokeSession = async (sessionId: string) => {
+    setRevoking(sessionId)
+    try {
+      await fetch('/api/auth/sessions', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId }),
+      })
+      setSessions((prev) => prev.filter((s) => s.id !== sessionId))
+    } catch {
+      // silently fail
+    } finally {
+      setRevoking(null)
+    }
   }
 
   const roleColors: Record<string, string> = {
@@ -134,12 +197,13 @@ export default function ProfilePage() {
             {message && (
               <div
                 className={`rounded-xl px-4 py-3.5 text-sm ${
-                  message.includes('success')
+                  message.type === 'success'
                     ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-500'
                     : 'bg-destructive/10 text-destructive border-destructive/20 border'
                 }`}
+                role="alert"
               >
-                {message}
+                {message.text}
               </div>
             )}
 
@@ -232,6 +296,60 @@ export default function ProfilePage() {
               </Button>
             </div>
           </form>
+        </CardContent>
+      </Card>
+
+      <Card className="border-border/50 overflow-hidden rounded-2xl shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg tracking-tight">Active Sessions</CardTitle>
+          <CardDescription>Manage devices and sessions signed in to your account</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {sessionsLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="text-muted-foreground h-5 w-5 animate-spin" />
+            </div>
+          ) : sessions.length === 0 ? (
+            <p className="text-muted-foreground/70 py-8 text-center text-sm">
+              No active sessions found.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {sessions.map((session) => (
+                <div
+                  key={session.id}
+                  className="bg-muted/20 border-border/50 flex items-center justify-between rounded-xl border p-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="bg-muted flex h-9 w-9 items-center justify-center rounded-lg">
+                      <Monitor className="text-muted-foreground h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">{formatUA(session.userAgent)}</p>
+                      <p className="text-muted-foreground/70 text-xs">
+                        {session.ipAddress ? `${session.ipAddress} · ` : ''}
+                        {new Date(session.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRevokeSession(session.id)}
+                    disabled={revoking === session.id}
+                    className="text-muted-foreground hover:text-destructive h-9 w-9 p-0"
+                    title="Revoke session"
+                  >
+                    {revoking === session.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

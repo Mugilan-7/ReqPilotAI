@@ -10,7 +10,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const meeting = await prisma.meeting.findFirst({
       where: { id, userId: session.userId },
       include: {
-        messages: { orderBy: { createdAt: 'asc' } },
+        transcripts: { orderBy: { createdAt: 'asc' } },
       },
     })
 
@@ -40,13 +40,34 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     const updateData: Record<string, unknown> = {}
     if (title !== undefined) updateData.title = title
-    if (status !== undefined) updateData.status = status
+    if (status !== undefined) {
+      updateData.status = status
+      if (status === 'ACTIVE' && !meeting.startedAt) {
+        updateData.startedAt = new Date()
+      }
+      if (status === 'COMPLETED' && !meeting.endedAt) {
+        updateData.endedAt = new Date()
+        if (meeting.startedAt) {
+          updateData.duration = Math.round((Date.now() - meeting.startedAt.getTime()) / 1000)
+        }
+      }
+    }
     if (summary !== undefined) updateData.summary = summary
-    if (duration !== undefined) updateData.duration = duration
+    if (duration !== undefined && status !== 'COMPLETED') updateData.duration = duration
 
     const updated = await prisma.meeting.update({
       where: { id },
       data: updateData,
+    })
+
+    await prisma.activityLog.create({
+      data: {
+        action: status === 'COMPLETED' ? 'COMPLETED' : 'UPDATED',
+        entity: 'MEETING',
+        entityId: updated.id,
+        userId: session.userId,
+        metadata: { title: updated.title, changes: Object.keys(updateData) },
+      },
     })
 
     return Response.json({ success: true, data: updated })

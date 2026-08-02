@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth/session'
+import { getProjectAccess } from '@/lib/membership'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -12,6 +13,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     })
     if (!document) {
       return NextResponse.json({ success: false, error: 'Document not found' }, { status: 404 })
+    }
+
+    if (document.projectId) {
+      const access = await getProjectAccess(document.projectId, session.userId)
+      if (!access) {
+        return NextResponse.json(
+          { success: false, error: 'You do not have access to this project' },
+          { status: 403 },
+        )
+      }
     }
 
     const links = await prisma.documentShareLink.findMany({
@@ -42,9 +53,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ success: false, error: 'Document not found' }, { status: 404 })
     }
 
-    const expiresAt = body.expiresInHours
-      ? new Date(Date.now() + body.expiresInHours * 60 * 60 * 1000)
-      : null
+    if (document.projectId) {
+      const access = await getProjectAccess(document.projectId, session.userId)
+      if (!access) {
+        return NextResponse.json(
+          { success: false, error: 'You do not have access to this project' },
+          { status: 403 },
+        )
+      }
+    }
+
+    const expiresInHours =
+      typeof body.expiresInHours === 'number' &&
+      body.expiresInHours > 0 &&
+      body.expiresInHours <= 720
+        ? body.expiresInHours
+        : null
+    const expiresAt = expiresInHours ? new Date(Date.now() + expiresInHours * 60 * 60 * 1000) : null
 
     const link = await prisma.documentShareLink.create({
       data: {

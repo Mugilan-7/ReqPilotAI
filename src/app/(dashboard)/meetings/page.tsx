@@ -14,8 +14,8 @@ interface Meeting {
   summary: string | null
   duration: number
   createdAt: string
-  messages: { content: string; role: string }[]
-  _count: { messages: number }
+  transcripts: { content: string; role: string }[]
+  _count: { transcripts: number }
 }
 
 const statusConfig: Record<string, { label: string; color: string; bg: string }> = {
@@ -38,10 +38,26 @@ export default function MeetingsPage() {
   }, [])
 
   const createMeeting = async () => {
+    const now = new Date()
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ]
+    const title = `Requirements Discovery - ${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`
     const res = await fetch('/api/meetings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: `Meeting ${new Date().toLocaleDateString()}` }),
+      body: JSON.stringify({ title }),
     })
     const data = await res.json()
     if (data.success) {
@@ -49,10 +65,13 @@ export default function MeetingsPage() {
     }
   }
 
-  const formatDuration = (seconds: number) => {
+  const formatDuration = (seconds: number, status: string) => {
+    if (seconds <= 0 && status === 'ACTIVE') return 'In progress'
+    if (seconds <= 0) return '—'
+    if (seconds < 60) return `${seconds}s`
     const m = Math.floor(seconds / 60)
     const s = seconds % 60
-    return `${m}m ${s}s`
+    return s > 0 ? `${m}m ${s}s` : `${m}m`
   }
 
   if (loading) {
@@ -132,11 +151,11 @@ export default function MeetingsPage() {
                     <div className="text-muted-foreground/60 mt-1.5 flex items-center gap-4 text-xs">
                       <span className="flex items-center gap-1.5">
                         <Clock className="h-3 w-3" />
-                        {formatDuration(meeting.duration)}
+                        {formatDuration(meeting.duration, meeting.status)}
                       </span>
                       <span className="flex items-center gap-1.5">
                         <MessageSquare className="h-3 w-3" />
-                        {meeting._count.messages} messages
+                        {meeting._count.transcripts} messages
                       </span>
                       <span>{new Date(meeting.createdAt).toLocaleDateString()}</span>
                     </div>

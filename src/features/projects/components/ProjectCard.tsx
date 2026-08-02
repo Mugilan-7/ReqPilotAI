@@ -22,7 +22,7 @@ interface ProjectCardProps {
     progress: number
     dueDate: string | null
     createdAt: string
-    owner: { name: string | null; email: string }
+    owner: { id?: string | null; name: string | null; email: string | null } | null
     template?: { id: string; name: string; icon: string | null } | null
     _count: { requirements: number; members: number }
   }
@@ -112,8 +112,8 @@ export function ProjectCard({ project, onEdit, onDelete, index }: ProjectCardPro
                 {project.description || 'No description'}
               </p>
               <div className="text-muted-foreground/60 mt-2 flex items-center gap-4 text-[10px]">
-                <span>{project._count.requirements} requirements</span>
-                <span>{project._count.members} members</span>
+                <span>{project._count?.requirements ?? 0} requirements</span>
+                <span>{project._count?.members ?? 0} members</span>
                 {project.dueDate && (
                   <span>Due {new Date(project.dueDate).toLocaleDateString()}</span>
                 )}
@@ -161,7 +161,7 @@ export function ProjectCard({ project, onEdit, onDelete, index }: ProjectCardPro
 
       <div className="absolute right-3 bottom-3 flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
         <span className="text-muted-foreground/40 text-[10px]">
-          by {project.owner.name || project.owner.email}
+          by {project.owner?.name || project.owner?.email || 'Unknown'}
         </span>
       </div>
     </motion.div>

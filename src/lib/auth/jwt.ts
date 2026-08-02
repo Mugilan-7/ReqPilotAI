@@ -1,6 +1,20 @@
 import { SignJWT, jwtVerify, type JWTPayload } from 'jose'
 import { cookies } from 'next/headers'
+import { randomBytes } from 'crypto'
 import type { UserRole } from '@/types'
+
+function getCookieValue(cookieHeader: string | null | undefined, name: string): string | null {
+  if (!cookieHeader) return null
+
+  for (const cookie of cookieHeader.split(';')) {
+    const [rawName, ...rawValue] = cookie.trim().split('=')
+    if (rawName === name) {
+      return decodeURIComponent(rawValue.join('='))
+    }
+  }
+
+  return null
+}
 
 const getSecret = () =>
   new TextEncoder().encode(process.env.JWT_SECRET || 'fallback-secret-change-me')
@@ -32,7 +46,12 @@ export async function verifyToken(token: string): Promise<JwtUserPayload | null>
   }
 }
 
-export async function getSession(): Promise<JwtUserPayload | null> {
+export async function getSession(request?: Request): Promise<JwtUserPayload | null> {
+  const tokenFromHeader = request ? getCookieValue(request.headers.get('cookie'), 'session') : null
+  if (tokenFromHeader) {
+    return verifyToken(tokenFromHeader)
+  }
+
   const cookieStore = await cookies()
   const token = cookieStore.get('session')?.value
   if (!token) return null
@@ -45,7 +64,7 @@ export async function setSessionCookie(token: string) {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 60 * 60 * 24 * 7, // 7 days
+    maxAge: 60 * 60 * 24 * 7,
     path: '/',
   })
 }
@@ -53,4 +72,8 @@ export async function setSessionCookie(token: string) {
 export async function clearSessionCookie() {
   const cookieStore = await cookies()
   cookieStore.delete('session')
+}
+
+export function generateRefreshToken(): string {
+  return randomBytes(48).toString('hex')
 }

@@ -1,22 +1,22 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth'
+import { getProjectAccess } from '@/lib/membership'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await requireAuth()
     const { id } = await params
 
-    const project = await prisma.project.findFirst({
-      where: { id, organizationId: session.organizationId! },
-      select: { id: true },
-    })
-
-    if (!project) {
-      return Response.json({ success: false, error: 'Project not found' }, { status: 404 })
+    const access = await getProjectAccess(id, session.userId)
+    if (!access) {
+      return Response.json(
+        { success: false, error: 'You do not have access to this project' },
+        { status: 403 },
+      )
     }
 
-    const activities = await prisma.activity.findMany({
+    const activities = await prisma.activityLog.findMany({
       where: { projectId: id },
       orderBy: { createdAt: 'desc' },
       take: 50,

@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect, use } from 'react'
+import { useState, useEffect, use, useRef } from 'react'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { ProjectHistoryTimeline } from '@/features/projects/components/ProjectHistoryTimeline'
 import { ProjectForm } from '@/features/projects/components/ProjectForm'
 import { DeleteConfirmDialog } from '@/features/projects/components/DeleteConfirmDialog'
@@ -21,6 +22,36 @@ import {
   FolderKanban,
 } from 'lucide-react'
 
+interface ProjectMember {
+  id: string
+  name: string | null
+  email: string
+  avatarUrl: string | null
+  role: string
+}
+
+interface ProjectRequirement {
+  id: string
+  title: string
+  status: string
+  priority: string
+  type: string
+}
+
+interface ProjectDocument {
+  id: string
+  title: string
+  type: string
+  createdAt: string
+}
+
+interface ProjectMeeting {
+  id: string
+  title: string
+  status: string
+  createdAt: string
+}
+
 interface ProjectDetail {
   id: string
   name: string
@@ -30,16 +61,13 @@ interface ProjectDetail {
   progress: number
   dueDate: string | null
   createdAt: string
-  owner: { id: string; name: string | null; email: string; avatarUrl: string | null }
+  owner: { id: string; name: string | null; email: string; avatarUrl: string | null } | null
   template: { id: string; name: string; icon: string | null } | null
-  members: {
-    id: string
-    name: string | null
-    email: string
-    avatarUrl: string | null
-    role: string
-  }[]
-  _count: { requirements: number }
+  members: ProjectMember[]
+  requirements: ProjectRequirement[]
+  documents: ProjectDocument[]
+  meetings: ProjectMeeting[]
+  _count: { requirements: number; members: number }
 }
 
 interface HistoryItem {
@@ -87,22 +115,47 @@ const statusConfig: Record<
 
 export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
+  const router = useRouter()
   const [project, setProject] = useState<ProjectDetail | null>(null)
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
+  const mountedRef = useRef(true)
   useEffect(() => {
-    Promise.all([
-      fetch(`/api/projects/${id}`).then((r) => r.json()),
-      fetch(`/api/projects/${id}/history`).then((r) => r.json()),
-    ]).then(([pData, hData]) => {
-      if (pData.success) setProject(pData.data)
-      if (hData.success) setHistory(hData.data)
-      setLoading(false)
-    })
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([fetch(`/api/projects/${id}`), fetch(`/api/projects/${id}/history`)])
+      .then(([pRes, hRes]) => Promise.all([pRes.json(), hRes.json()]))
+      .then(([pData, hData]) => {
+        if (cancelled || !mountedRef.current) return
+        if (pData.success) setProject(pData.data)
+        if (hData.success) setHistory(hData.data)
+      })
+      .finally(() => {
+        if (!cancelled && mountedRef.current) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [id])
+
+  const loadProjectData = async () => {
+    const [pRes, hRes] = await Promise.all([
+      fetch(`/api/projects/${id}`),
+      fetch(`/api/projects/${id}/history`),
+    ])
+    const [pData, hData] = await Promise.all([pRes.json(), hRes.json()])
+    if (pData.success) setProject(pData.data)
+    if (hData.success) setHistory(hData.data)
+  }
 
   const handleEdit = async (form: {
     name: string
@@ -119,10 +172,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     })
     const data = await res.json()
     if (data.success) {
-      setProject(data.data)
-      const hRes = await fetch(`/api/projects/${id}/history`)
-      const hData = await hRes.json()
-      if (hData.success) setHistory(hData.data)
+      await loadProjectData()
       return {}
     }
     return { error: data.error }
@@ -131,7 +181,10 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const handleDelete = async () => {
     const res = await fetch(`/api/projects/${id}`, { method: 'DELETE' })
     const data = await res.json()
-    if (data.success) return {}
+    if (data.success) {
+      router.push('/projects')
+      return {}
+    }
     return { error: data.error }
   }
 
@@ -307,11 +360,11 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
 
           <div className="border-border/50 bg-card rounded-xl border p-5">
             <h2 className="mb-4 text-sm font-semibold">Team Members</h2>
-            {project.members.length === 0 ? (
+            {(project.members ?? []).length === 0 ? (
               <p className="text-muted-foreground text-sm">No members yet</p>
             ) : (
               <div className="space-y-3">
-                {project.members.map((member) => (
+                {(project.members ?? []).map((member) => (
                   <div key={member.id} className="flex items-center gap-3">
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-blue-500 text-xs font-bold text-white">
                       {(member.name || member.email)[0].toUpperCase()}

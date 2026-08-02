@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth/session'
+import { getProjectAccess } from '@/lib/membership'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -12,6 +13,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     })
     if (!document) {
       return NextResponse.json({ success: false, error: 'Document not found' }, { status: 404 })
+    }
+
+    if (document.projectId) {
+      const access = await getProjectAccess(document.projectId, session.userId)
+      if (!access) {
+        return NextResponse.json(
+          { success: false, error: 'You do not have access to this project' },
+          { status: 403 },
+        )
+      }
     }
 
     const versions = await prisma.documentVersion.findMany({
@@ -39,6 +50,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     })
     if (!document) {
       return NextResponse.json({ success: false, error: 'Document not found' }, { status: 404 })
+    }
+
+    if (document.projectId) {
+      const access = await getProjectAccess(document.projectId, session.userId)
+      if (!access) {
+        return NextResponse.json(
+          { success: false, error: 'You do not have access to this project' },
+          { status: 403 },
+        )
+      }
     }
 
     const latestVersion = await prisma.documentVersion.findFirst({

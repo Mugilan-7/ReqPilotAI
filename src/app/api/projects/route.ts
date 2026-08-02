@@ -1,7 +1,11 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth'
-import type { Prisma } from '@prisma/client'
+import type { Prisma } from '@/lib/db/prisma-types'
+import { getUserProjectIds, createProjectWithOwner, ensureOwnerMembership } from '@/lib/membership'
+import { serializeProject } from '@/lib/serializers'
+
+const COMPLETED_STATUSES: RequirementStatus[] = ['APPROVED', 'IMPLEMENTED', 'VERIFIED']
 
 export async function GET(req: NextRequest) {
   try {
@@ -15,16 +19,21 @@ export async function GET(req: NextRequest) {
     const sort = searchParams.get('sort') || 'createdAt'
     const order = searchParams.get('order') || 'desc'
 
+    const userProjectIds = await getUserProjectIds(session.userId)
+
     const where: Prisma.ProjectWhereInput = {}
 
-    if (session.organizationId) {
-      where.organizationId = session.organizationId
+    if (userProjectIds.length > 0) {
+      where.id = { in: userProjectIds }
+    } else {
+      where.id = { in: [] }
     }
 
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
         { description: { contains: search, mode: 'insensitive' } },
+        { owner: { name: { contains: search, mode: 'insensitive' } } },
       ]
     }
 
@@ -61,9 +70,31 @@ export async function GET(req: NextRequest) {
       prisma.project.count({ where }),
     ])
 
+    const projectIds = projects.map((p) => p.id)
+    const completedCounts =
+      projectIds.length > 0
+        ? await prisma.requirement.groupBy({
+            by: ['projectId'],
+            where: {
+              projectId: { in: projectIds },
+              status: { in: COMPLETED_STATUSES },
+            },
+            _count: { id: true },
+          })
+        : []
+
+    const completedMap = new Map(completedCounts.map((c) => [c.projectId, c._count.id]))
+
+    const data = projects.map((p) => {
+      const total = p._count.requirements
+      const completed = completedMap.get(p.id) ?? 0
+      const computedProgress = total > 0 ? Math.round((completed / total) * 100) : 0
+      return serializeProject({ ...p, progress: computedProgress })
+    })
+
     return Response.json({
       success: true,
-      data: projects,
+      data,
       total,
       page,
       limit,
@@ -93,25 +124,28 @@ export async function POST(req: NextRequest) {
       description: description || null,
       status: (status || 'ACTIVE') as never,
       priority: (priority || 'MEDIUM') as never,
+      progress: 0,
       dueDate: dueDate ? new Date(dueDate) : null,
-      organization: { connect: { id: session.organizationId! } },
-      owner: { connect: { id: session.userId } },
     }
 
     if (templateId) {
       projectData.template = { connect: { id: templateId } }
     }
 
-    const project = await prisma.project.create({
-      data: projectData,
-      include: {
+    const project = await createProjectWithOwner(
+      projectData as unknown as Record<string, unknown>,
+      session.userId,
+      session.organizationId,
+      {
         owner: { select: { id: true, name: true, email: true, avatarUrl: true } },
         template: { select: { id: true, name: true, icon: true } },
         _count: { select: { requirements: true, members: true } },
       },
-    })
+    )
 
-    await prisma.activity.create({
+    await ensureOwnerMembership(project.id, session.userId)
+
+    await prisma.activityLog.create({
       data: {
         action: 'CREATED',
         entity: 'PROJECT',
@@ -122,8 +156,13 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    return Response.json({ success: true, data: project }, { status: 201 })
+    return Response.json(
+      { success: true, data: serializeProject({ ...project, progress: 0 }) },
+      { status: 201 },
+    )
   } catch {
-    return Response.json({ success: false, error: 'Failed to create project' }, { status: 500 })
+    return Response.json({ success: false, error: 'Project could not be created' }, { status: 500 })
   }
 }
+
+type RequirementStatus = 'DRAFT' | 'REVIEW' | 'APPROVED' | 'REJECTED' | 'IMPLEMENTED' | 'VERIFIED'

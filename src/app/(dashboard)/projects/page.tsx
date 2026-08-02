@@ -9,7 +9,7 @@ import { TemplateGallery } from '@/features/projects/components/TemplateGallery'
 import { Pagination } from '@/features/projects/components/Pagination'
 import { DeleteConfirmDialog } from '@/features/projects/components/DeleteConfirmDialog'
 import { Button } from '@/components/ui/button'
-import { Plus, Loader2, Layers } from 'lucide-react'
+import { Plus, Loader2, Layers, CheckCircle2, X } from 'lucide-react'
 
 interface Project {
   id: string
@@ -20,7 +20,7 @@ interface Project {
   progress: number
   dueDate: string | null
   createdAt: string
-  owner: { id: string; name: string | null; email: string; avatarUrl: string | null }
+  owner: { id: string; name: string | null; email: string; avatarUrl: string | null } | null
   template: { id: string; name: string; icon: string | null } | null
   _count: { requirements: number; members: number }
 }
@@ -59,6 +59,7 @@ export default function ProjectsPage() {
   const [editingProject, setEditingProject] = useState<{ id?: string; form: FormData } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null)
   const [showTemplates, setShowTemplates] = useState(false)
+  const [successMessage, setSuccessMessage] = useState('')
 
   const prevFilters = useRef(filters)
   const fetchId = useRef(0)
@@ -104,6 +105,12 @@ export default function ProjectsPage() {
     }
   }, [filters])
 
+  useEffect(() => {
+    if (!successMessage) return
+    const t = setTimeout(() => setSuccessMessage(''), 5000)
+    return () => clearTimeout(t)
+  }, [successMessage])
+
   const refetch = () => {
     fetchId.current++
     setLoading(true)
@@ -128,6 +135,9 @@ export default function ProjectsPage() {
     })
     const data = await res.json()
     if (data.success) {
+      setFormOpen(false)
+      setEditingProject(null)
+      setSuccessMessage('Project created successfully.')
       refetch()
       return {}
     }
@@ -224,6 +234,24 @@ export default function ProjectsPage() {
           </Button>
         </div>
       </motion.div>
+
+      {successMessage && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-4 py-3 text-sm"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+          <span className="flex-1 text-emerald-600 dark:text-emerald-400">{successMessage}</span>
+          <button
+            onClick={() => setSuccessMessage('')}
+            className="text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Dismiss"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </motion.div>
+      )}
 
       {showTemplates && templates.length > 0 && (
         <motion.div

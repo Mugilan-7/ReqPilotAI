@@ -5,7 +5,7 @@ import { requireAuth } from '@/lib/auth'
 export async function GET() {
   try {
     const session = await requireAuth()
-    const chats = await prisma.chat.findMany({
+    const chats = await prisma.conversation.findMany({
       where: { userId: session.userId },
       orderBy: { updatedAt: 'desc' },
       include: {
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     const session = await requireAuth()
     const { title, message } = await req.json()
 
-    const chat = await prisma.chat.create({
+    const chat = await prisma.conversation.create({
       data: {
         title: title || 'New Chat',
         userId: session.userId,
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
         data: {
           role: 'user',
           content: message,
-          chatId: chat.id,
+          conversationId: chat.id,
         },
       })
     }

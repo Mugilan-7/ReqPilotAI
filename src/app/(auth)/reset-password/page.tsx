@@ -60,7 +60,7 @@ function ResetPasswordForm() {
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error || 'Something went wrong')
+        setError(data.error || `Request failed with status ${res.status}`)
       } else {
         setSuccess(true)
       }

@@ -24,7 +24,7 @@ const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/projects', label: 'Projects', icon: FolderKanban },
   { href: '/requirements', label: 'Requirements', icon: FileText },
-  { href: '/ai-chat', label: 'AI Analyst', icon: MessageSquarePlus },
+  { href: '/ai-analyst', label: 'AI Analyst', icon: MessageSquarePlus },
   { href: '/meetings', label: 'Meetings', icon: Mic },
   { href: '/documents', label: 'Specs', icon: BookOpen },
   { href: '/diagrams', label: 'Diagrams', icon: GitBranch },

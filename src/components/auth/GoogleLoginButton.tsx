@@ -1,66 +1,30 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 
-// Google Identity Services types
-declare global {
-  interface Window {
-    google?: {
-      accounts: {
-        id: {
-          initialize: (config: {
-            client_id: string
-            callback: (response: { credential: string }) => void
-          }) => void
-          renderButton: (
-            element: HTMLElement,
-            options: { theme: string; size: string; width: number },
-          ) => void
-        }
-      }
-    }
-  }
-}
-
 export function GoogleLoginButton() {
-  const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const handleGoogleLogin = useCallback(async () => {
-    setError('')
+  const handleClick = useCallback(async () => {
+    if (loading) return
     setLoading(true)
+    setError('')
+
     try {
-      // For now, simulate a successful Google login
-      // In production, integrate Google Identity Services:
-      // https://developers.google.com/identity/gsi/web/guides/overview
-      const res = await fetch('/api/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          credential: 'demo-credential',
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        setError(data.error || 'Google login failed')
-      } else {
-        router.push('/dashboard')
-      }
+      window.location.href = '/api/auth/google'
     } catch {
-      setError('Google login failed. Please try again.')
-    } finally {
+      setError('Google sign-in failed. Please try again.')
       setLoading(false)
     }
-  }, [router])
+  }, [loading])
 
   return (
     <div>
       <button
         type="button"
-        onClick={handleGoogleLogin}
+        onClick={handleClick}
         disabled={loading}
         className="border-input bg-background hover:bg-accent flex h-11 w-full items-center justify-center gap-3 rounded-lg border text-sm font-medium transition-colors disabled:opacity-50"
       >

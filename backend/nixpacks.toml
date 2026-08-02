@@ -1,0 +1,15 @@
+[phases.setup]
+nixPkgs = ["nodejs_22", "openssl"]
+
+[phases.install]
+cmds = [
+  "npm install",
+  "npx prisma generate --schema=../prisma/schema.prisma"
+]
+
+[phases.build]
+cmds = ["npm run build"]
+
+[deployment]
+startCommand = "node dist/index.js"
+healthCheckPath = "/health"

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { siteConfig } from '@/lib/site-config'
 
 const navLinks = [
   { label: 'Features', href: '#features' },
@@ -80,7 +81,7 @@ export function Footer() {
               <ul className="space-y-3.5">
                 <li>
                   <a
-                    href="https://github.com/anomalyco/ReqPilotAI"
+                    href={siteConfig.github}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-muted-foreground/70 hover:text-foreground inline-flex items-center gap-2 text-sm transition-all duration-200 hover:translate-x-0.5"

@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { siteConfig } from '@/lib/site-config'
 import { useTheme } from '@/hooks/use-theme'
 
 const navLinks = [
@@ -15,7 +16,7 @@ const navLinks = [
   { label: 'Templates', href: '#templates' },
   { label: 'Documentation', href: '#docs' },
   { label: 'About', href: '#about' },
-  { label: 'GitHub', href: 'https://github.com/anomalyco/ReqPilotAI', external: true },
+  { label: 'GitHub', href: siteConfig.github, external: true },
 ]
 
 function scrollToSection(id: string) {
@@ -223,7 +224,7 @@ export function Navbar() {
               variant="gradient"
               size="sm"
               className="h-10 px-5"
-              onClick={() => router.push('/register')}
+              onClick={() => router.push('/signup')}
             >
               Get Started
             </Button>
@@ -287,7 +288,7 @@ export function Navbar() {
                   size="sm"
                   className="h-12 flex-1"
                   onClick={() => {
-                    router.push('/register')
+                    router.push('/signup')
                     setMobileOpen(false)
                   }}
                 >

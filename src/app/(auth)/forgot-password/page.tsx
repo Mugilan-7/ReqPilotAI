@@ -24,7 +24,7 @@ export default function ForgotPasswordPage() {
       })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error || 'Something went wrong')
+        setError(data.error || `Request failed with status ${res.status}`)
       } else {
         setSent(true)
       }

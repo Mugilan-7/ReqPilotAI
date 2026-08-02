@@ -14,8 +14,13 @@ export interface AuthUser {
 interface AuthContextValue {
   user: AuthUser | null
   loading: boolean
-  login: (email: string, password: string) => Promise<{ error?: string }>
-  signup: (email: string, password: string, name?: string) => Promise<{ error?: string }>
+  login: (email: string, password: string) => Promise<{ error?: string; code?: string }>
+  signup: (
+    email: string,
+    password: string,
+    name?: string,
+    acceptTerms?: boolean,
+  ) => Promise<{ error?: string }>
   googleLogin: (credential: string) => Promise<{ error?: string }>
   logout: () => Promise<void>
   updateProfile: (data: Record<string, unknown>) => Promise<{ error?: string }>
@@ -32,10 +37,12 @@ async function fetchApi(url: string, options?: RequestInit) {
       ...options,
     })
     const data = await res.json()
-    if (!res.ok) return { error: data.error || 'Something went wrong' }
+    if (!res.ok) return { error: data.error || `Request failed with status ${res.status}` }
     return data
-  } catch {
-    return { error: 'Network error. Please try again.' }
+  } catch (err) {
+    const msg = err instanceof TypeError ? err.message : 'Network request failed'
+    console.error('[FETCH] API call failed:', url, msg)
+    return { error: msg }
   }
 }
 
@@ -68,20 +75,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     })
-    if (res.error) return { error: res.error }
+    if (res.error) return { error: res.error, code: res.code }
     setUser(res.data)
     return {}
   }, [])
 
-  const signup = useCallback(async (email: string, password: string, name?: string) => {
-    const res = await fetchApi('/api/auth/signup', {
-      method: 'POST',
-      body: JSON.stringify({ email, password, name }),
-    })
-    if (res.error) return { error: res.error }
-    setUser(res.data)
-    return {}
-  }, [])
+  const signup = useCallback(
+    async (email: string, password: string, name?: string, acceptTerms?: boolean) => {
+      const res = await fetchApi('/api/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({ email, password, confirmPassword: password, name, acceptTerms }),
+      })
+      if (res.error) return { error: res.error }
+      return {}
+    },
+    [],
+  )
 
   const googleLogin = useCallback(async (credential: string) => {
     const res = await fetchApi('/api/auth/google', {

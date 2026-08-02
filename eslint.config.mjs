@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "backend/dist/**",
+    // Legacy standalone Express backend (separate package, not part of the Next.js app).
+    "backend/**",
   ]),
 ]);
 

@@ -34,6 +34,7 @@ const priorityOptions = [
 
 const sortOptions = [
   { value: 'createdAt', label: 'Created' },
+  { value: 'updatedAt', label: 'Updated' },
   { value: 'name', label: 'Name' },
   { value: 'status', label: 'Status' },
   { value: 'priority', label: 'Priority' },

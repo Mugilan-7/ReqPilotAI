@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       return Response.json({ success: false, error: 'Meeting not found' }, { status: 404 })
     }
 
-    const messages = await prisma.meetingMessage.findMany({
+    const messages = await prisma.meetingTranscript.findMany({
       where: { meetingId: id },
       orderBy: { createdAt: 'asc' },
     })
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return Response.json({ success: false, error: 'Meeting not found' }, { status: 404 })
     }
 
-    const message = await prisma.meetingMessage.create({
+    const message = await prisma.meetingTranscript.create({
       data: {
         role: role || 'user',
         content,

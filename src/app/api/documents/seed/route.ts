@@ -2002,21 +2002,27 @@ export async function POST() {
     const session = await requireAuth()
 
     const results = await Promise.all(
-      DOCUMENTS.map(({ title, type, content }) =>
-        prisma.document.upsert({
-          where: {
-            type_organizationId: { type, organizationId: session.organizationId! },
-          },
-          update: { title, content },
-          create: {
+      DOCUMENTS.map(async ({ title, type, content }) => {
+        const existing = await prisma.document.findFirst({
+          where: { type, organizationId: session.organizationId!, projectId: null },
+        })
+        if (existing) {
+          return prisma.document.update({
+            where: { id: existing.id },
+            data: { title, content },
+          })
+        }
+        return prisma.document.create({
+          data: {
             title,
             type,
             content,
             organizationId: session.organizationId!,
             createdById: session.userId,
+            projectId: null,
           },
-        }),
-      ),
+        })
+      }),
     )
 
     return NextResponse.json({

@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, use } from 'react'
+import { useState, useEffect, use } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { MarkdownEditor } from '@/features/documents/components/MarkdownEditor'
 import { ExportBar } from '@/features/documents/components/ExportBar'
 import { ShareDialog } from '@/features/documents/components/ShareDialog'
@@ -31,29 +32,67 @@ const TYPE_LABELS: Record<string, string> = {
   'deployment-guide': 'Deployment Guide',
 }
 
+interface DocumentData {
+  id: string
+  title: string
+  type: string
+  content: string
+}
+
+function isUUID(str: string) {
+  return (
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str) ||
+    /^[a-z0-9]{20,}$/i.test(str)
+  )
+}
+
 export default function DocumentEditorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
-  const [document, setDocument] = useState<{
-    id: string
-    title: string
-    type: string
-    content: string
-  } | null>(null)
+  const searchParams = useSearchParams()
+  const [document, setDocument] = useState<DocumentData | null>(null)
   const [loading, setLoading] = useState(true)
   const [showShare, setShowShare] = useState(false)
   const [showVersion, setShowVersion] = useState(false)
   const [contentKey, setContentKey] = useState(0)
 
-  useState(() => {
-    fetch(`/api/documents?type=${encodeURIComponent(id)}`)
-      .then((r) => r.json())
+  useEffect(() => {
+    const projectId = searchParams.get('projectId')
+
+    const loadById = isUUID(id)
+      ? fetch(`/api/documents/${encodeURIComponent(id)}`).then((r) => r.json())
+      : Promise.resolve(null)
+
+    loadById
       .then((data) => {
-        if (data.success && data.data.length > 0) {
-          setDocument(data.data[0])
+        if (data && data.success && data.data) {
+          setDocument(data.data)
+          setLoading(false)
+        } else {
+          const params = new URLSearchParams({ type: id })
+          if (projectId) params.set('projectId', projectId)
+          fetch(`/api/documents?${params}`)
+            .then((r) => r.json())
+            .then((d) => {
+              if (d.success && d.data.length > 0) {
+                setDocument(d.data[0])
+              }
+            })
+            .finally(() => setLoading(false))
         }
       })
-      .finally(() => setLoading(false))
-  })
+      .catch(() => {
+        const params = new URLSearchParams({ type: id })
+        if (projectId) params.set('projectId', projectId)
+        fetch(`/api/documents?${params}`)
+          .then((r) => r.json())
+          .then((d) => {
+            if (d.success && d.data.length > 0) {
+              setDocument(d.data[0])
+            }
+          })
+          .finally(() => setLoading(false))
+      })
+  }, [id, searchParams])
 
   const handleSave = async (content: string) => {
     if (document) {

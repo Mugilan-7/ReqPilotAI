@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { TypingAnimation } from './TypingAnimation'
 import { CountUp } from './CountUp'
+import { siteConfig } from '@/lib/site-config'
 
 const stats = [
   { label: 'Projects Generated', end: 45200, suffix: '+' },
@@ -170,7 +171,7 @@ export function HeroSection() {
                   className="h-12 gap-2.5 overflow-hidden rounded-xl px-6 text-base shadow-lg shadow-purple-500/20 transition-all duration-300 hover:shadow-purple-500/30"
                   onClick={(e) => {
                     handleRipple(e)
-                    router.push('/dashboard/create-project')
+                    router.push('/signup')
                   }}
                 >
                   <span className="relative z-10 flex items-center gap-2.5">
@@ -204,11 +205,7 @@ export function HeroSection() {
                 <Play className="h-4 w-4" />
                 Watch Demo
               </Button>
-              <a
-                href="https://github.com/anomalyco/ReqPilotAI"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a href={siteConfig.github} target="_blank" rel="noopener noreferrer">
                 <Button
                   variant="ghost"
                   size="lg"

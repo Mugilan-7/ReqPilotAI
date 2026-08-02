@@ -1,72 +1,18 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/hooks/use-auth'
 import { useTheme } from 'next-themes'
 import { motion, AnimatePresence } from 'framer-motion'
-import { cn } from '@/lib/utils'
-import {
-  Search,
-  Bell,
-  Moon,
-  Sun,
-  LogOut,
-  User,
-  Settings,
-  CheckCheck,
-  FileText,
-  Users,
-  FolderKanban,
-  X,
-} from 'lucide-react'
+import { Search, Bell, Moon, Sun, LogOut, User, Settings, X, Loader2 } from 'lucide-react'
 
-const notifications = [
-  {
-    id: '1',
-    title: 'Project approved',
-    description: 'SmartSync AI has been approved',
-    time: '2 min ago',
-    icon: CheckCheck,
-    color: 'text-emerald-500',
-    bg: 'bg-emerald-500/10',
-  },
-  {
-    id: '2',
-    title: 'New requirement added',
-    description: '3 new requirements in DataPipeline',
-    time: '1 hour ago',
-    icon: FileText,
-    color: 'text-blue-500',
-    bg: 'bg-blue-500/10',
-  },
-  {
-    id: '3',
-    title: 'Team member joined',
-    description: 'Sarah Chen joined your project',
-    time: '3 hours ago',
-    icon: Users,
-    color: 'text-purple-500',
-    bg: 'bg-purple-500/10',
-  },
-  {
-    id: '4',
-    title: 'Project completed',
-    description: 'WebApp Redesign marked complete',
-    time: '1 day ago',
-    icon: FolderKanban,
-    color: 'text-amber-500',
-    bg: 'bg-amber-500/10',
-  },
-]
-
-const searchResults = [
-  { label: 'SmartSync AI', type: 'Project' },
-  { label: 'DataPipeline v2', type: 'Project' },
-  { label: 'User authentication flow', type: 'Requirement' },
-  { label: 'API rate limiting', type: 'Requirement' },
-  { label: 'Design system audit', type: 'Task' },
-]
+interface SearchResult {
+  label: string
+  type: string
+  id: string
+  sublabel?: string
+}
 
 export function TopNavbar() {
   const { user, logout } = useAuth()
@@ -74,11 +20,14 @@ export function TopNavbar() {
   const router = useRouter()
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([])
+  const [searchLoading, setSearchLoading] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const searchRef = useRef<HTMLDivElement>(null)
   const notifRef = useRef<HTMLDivElement>(null)
   const profileRef = useRef<HTMLDivElement>(null)
+  const searchTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -112,18 +61,38 @@ export function TopNavbar() {
     return () => document.removeEventListener('keydown', handleKeydown)
   }, [])
 
+  const doSearch = useCallback(async (q: string) => {
+    if (!q.trim()) {
+      setSearchResults([])
+      setSearchLoading(false)
+      return
+    }
+    setSearchLoading(true)
+    try {
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`)
+      const json = await res.json()
+      if (json.success) {
+        setSearchResults(json.data)
+      }
+    } catch {
+      setSearchResults([])
+    } finally {
+      setSearchLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (searchTimeout.current) clearTimeout(searchTimeout.current)
+    searchTimeout.current = setTimeout(() => doSearch(searchQuery), 200)
+    return () => {
+      if (searchTimeout.current) clearTimeout(searchTimeout.current)
+    }
+  }, [searchQuery, doSearch])
+
   const handleLogout = async () => {
     await logout()
     router.push('/login')
   }
-
-  const filteredResults = searchQuery
-    ? searchResults.filter(
-        (r) =>
-          r.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          r.type.toLowerCase().includes(searchQuery.toLowerCase()),
-      )
-    : searchResults
 
   return (
     <header className="border-border/50 bg-background/70 sticky top-0 z-30 h-[65px] border-b backdrop-blur-xl">
@@ -160,6 +129,9 @@ export function TopNavbar() {
                     placeholder="Search..."
                     className="placeholder:text-muted-foreground/40 flex-1 bg-transparent text-sm outline-none"
                   />
+                  {searchLoading && (
+                    <Loader2 className="text-muted-foreground h-3.5 w-3.5 animate-spin" />
+                  )}
                   <button
                     onClick={() => setSearchOpen(false)}
                     className="hover:bg-accent text-muted-foreground rounded-md p-1 transition-colors"
@@ -169,20 +141,50 @@ export function TopNavbar() {
                   </button>
                 </div>
                 <div className="max-h-60 overflow-y-auto py-2">
-                  {filteredResults.map((result, i) => (
-                    <button
-                      key={i}
-                      className="hover:bg-accent/50 flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors"
-                    >
-                      <span className="text-muted-foreground/50 w-20 shrink-0 text-[10px] font-medium tracking-wider uppercase">
-                        {result.type}
-                      </span>
-                      <span className="text-foreground">{result.label}</span>
-                    </button>
-                  ))}
-                  {filteredResults.length === 0 && (
+                  {searchLoading && searchQuery.trim() ? (
+                    <div className="text-muted-foreground/60 px-4 py-8 text-center text-sm">
+                      Searching...
+                    </div>
+                  ) : searchResults.length > 0 ? (
+                    searchResults.map((result, i) => (
+                      <button
+                        key={`${result.type}-${result.id}-${i}`}
+                        onClick={() => {
+                          setSearchOpen(false)
+                          router.push(
+                            result.type === 'Project'
+                              ? `/projects/${result.id}`
+                              : result.type === 'Requirement'
+                                ? `/projects/${result.id}`
+                                : result.type === 'Document'
+                                  ? `/documents/${result.id}`
+                                  : result.type === 'Meeting'
+                                    ? `/meetings/${result.id}`
+                                    : '#',
+                          )
+                        }}
+                        className="hover:bg-accent/50 flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors"
+                      >
+                        <span className="text-muted-foreground/50 w-20 shrink-0 text-[10px] font-medium tracking-wider uppercase">
+                          {result.type}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <span className="text-foreground">{result.label}</span>
+                          {result.sublabel && (
+                            <span className="text-muted-foreground/50 ml-2 text-xs">
+                              {result.sublabel}
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    ))
+                  ) : searchQuery.trim() ? (
                     <div className="text-muted-foreground/60 px-4 py-8 text-center text-sm">
                       No results found
+                    </div>
+                  ) : (
+                    <div className="text-muted-foreground/60 px-4 py-8 text-center text-sm">
+                      Start typing to search...
                     </div>
                   )}
                 </div>
@@ -208,7 +210,6 @@ export function TopNavbar() {
               aria-label="Toggle notifications"
             >
               <Bell className="h-4 w-4" />
-              <span className="bg-destructive ring-background absolute top-2 right-2 h-2 w-2 rounded-full ring-2" />
             </button>
 
             <AnimatePresence>
@@ -222,33 +223,9 @@ export function TopNavbar() {
                 >
                   <div className="border-border/50 flex items-center justify-between border-b px-5 py-3.5">
                     <span className="text-sm font-semibold tracking-tight">Notifications</span>
-                    <button className="text-muted-foreground hover:text-foreground text-xs font-medium transition-colors">
-                      Mark all read
-                    </button>
                   </div>
-                  <div className="divide-border/30 max-h-[360px] divide-y overflow-y-auto">
-                    {notifications.map((n) => (
-                      <button
-                        key={n.id}
-                        className="hover:bg-accent/30 group flex w-full items-start gap-3.5 px-5 py-3.5 text-left transition-colors"
-                      >
-                        <div
-                          className={cn(
-                            'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
-                            n.bg,
-                          )}
-                        >
-                          <n.icon className={cn('h-4 w-4', n.color)} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-foreground text-sm font-medium">{n.title}</p>
-                          <p className="text-muted-foreground/70 mt-0.5 text-xs">{n.description}</p>
-                        </div>
-                        <span className="text-muted-foreground/50 mt-0.5 text-[10px] whitespace-nowrap">
-                          {n.time}
-                        </span>
-                      </button>
-                    ))}
+                  <div className="text-muted-foreground/60 flex h-24 items-center justify-center text-xs">
+                    No new notifications
                   </div>
                 </motion.div>
               )}

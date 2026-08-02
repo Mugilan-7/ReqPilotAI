@@ -7,7 +7,7 @@ import { MeetingControls } from '@/features/meetings/components/MeetingControls'
 import { MeetingConversation } from '@/features/meetings/components/MeetingConversation'
 import { MeetingSummary } from '@/features/meetings/components/MeetingSummary'
 import { useVoiceMeeting } from '@/features/meetings/hooks/useVoiceMeeting'
-import { ArrowLeft, Loader2, FileText, Clock, MessageSquare } from 'lucide-react'
+import { ArrowLeft, Loader2, FileText, Clock, MessageSquare, Send } from 'lucide-react'
 
 interface Message {
   id: string
@@ -27,6 +27,7 @@ export default function LiveMeetingPage({ params }: { params: Promise<{ id: stri
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(true)
   const [interimTranscript, setInterimTranscript] = useState('')
+  const [textInput, setTextInput] = useState('')
   const [showSummary, setShowSummary] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -38,7 +39,7 @@ export default function LiveMeetingPage({ params }: { params: Promise<{ id: stri
       .then((data) => {
         if (data.success) {
           setMeeting(data.data)
-          setMessages(data.data.messages || [])
+          setMessages(data.data.transcripts || [])
           durationRef.current = data.data.duration || 0
           setElapsed(data.data.duration || 0)
         }
@@ -73,17 +74,37 @@ export default function LiveMeetingPage({ params }: { params: Promise<{ id: stri
   }
 
   const updateStatus = async (status: string) => {
-    await fetch(`/api/meetings/${id}`, {
+    const res = await fetch(`/api/meetings/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status, duration: durationRef.current }),
+      body: JSON.stringify({ status }),
     })
-    setMeeting((prev) => (prev ? { ...prev, status } : prev))
+    const data = await res.json()
+    if (data.success) {
+      setMeeting((prev) => (prev ? { ...prev, status, duration: data.data.duration } : prev))
+      if (data.data.duration) durationRef.current = data.data.duration
+    }
   }
 
-  const onTranscript = (text: string) => {
+  const handleUserTranscript = (text: string) => {
     saveMessage('user', text)
     setInterimTranscript('')
+    getAiResponse(text)
+  }
+
+  const getAiResponse = async (userText: string) => {
+    try {
+      const res = await fetch(`/api/meetings/${id}/ai-response`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: userText }),
+      })
+      const data = await res.json()
+      if (data.success && data.data.content) {
+        setMessages((prev) => [...prev, data.data])
+        speak(data.data.content)
+      }
+    } catch {}
   }
 
   const {
@@ -97,9 +118,10 @@ export default function LiveMeetingPage({ params }: { params: Promise<{ id: stri
     stop,
     pause,
     resume,
+    speak,
     stopSpeaking,
   } = useVoiceMeeting({
-    onTranscript,
+    onTranscript: handleUserTranscript,
     onInterimTranscript: (text) => setInterimTranscript(text),
   })
 
@@ -122,6 +144,19 @@ export default function LiveMeetingPage({ params }: { params: Promise<{ id: stri
   const handleResume = async () => {
     resume()
     await updateStatus('ACTIVE')
+  }
+
+  const handleStopSpeaking = () => {
+    stopSpeaking()
+  }
+
+  const handleTextSend = (e: React.FormEvent) => {
+    e.preventDefault()
+    const text = textInput.trim()
+    if (!text) return
+    setTextInput('')
+    saveMessage('user', text)
+    getAiResponse(text)
   }
 
   const formatTime = (seconds: number) => {
@@ -214,8 +249,34 @@ export default function LiveMeetingPage({ params }: { params: Promise<{ id: stri
             onStop={handleStop}
             onPause={handlePause}
             onResume={handleResume}
-            onStopSpeaking={stopSpeaking}
+            onStopSpeaking={handleStopSpeaking}
           />
+
+          <form
+            onSubmit={handleTextSend}
+            className="mx-auto mt-4 flex max-w-3xl items-center gap-2"
+          >
+            <input
+              type="text"
+              value={textInput}
+              onChange={(e) => setTextInput(e.target.value)}
+              placeholder={
+                error
+                  ? 'Speech not available — type your message here'
+                  : 'Type a message instead of speaking…'
+              }
+              disabled={meeting.status === 'COMPLETED'}
+              className="border-input bg-background text-foreground placeholder:text-muted-foreground/40 focus:ring-primary/30 h-11 w-full rounded-xl border px-4 text-sm transition-all duration-200 focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            />
+            <button
+              type="submit"
+              disabled={meeting.status === 'COMPLETED' || !textInput.trim()}
+              className="bg-primary text-primary-foreground flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-all duration-200 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              title="Send"
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          </form>
         </div>
       </div>
 

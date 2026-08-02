@@ -9,12 +9,12 @@ export async function GET() {
       where: { userId: session.userId },
       orderBy: { updatedAt: 'desc' },
       include: {
-        messages: {
+        transcripts: {
           orderBy: { createdAt: 'desc' },
           take: 1,
           select: { content: true, role: true },
         },
-        _count: { select: { messages: true } },
+        _count: { select: { transcripts: true } },
       },
     })
     return Response.json({ success: true, data: meetings })
@@ -32,6 +32,16 @@ export async function POST(req: NextRequest) {
       data: {
         title: title || 'Voice Meeting',
         userId: session.userId,
+      },
+    })
+
+    await prisma.activityLog.create({
+      data: {
+        action: 'CREATED',
+        entity: 'MEETING',
+        entityId: meeting.id,
+        userId: session.userId,
+        metadata: { title: meeting.title },
       },
     })
 

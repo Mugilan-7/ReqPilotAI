@@ -33,6 +33,16 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# startup logs
+*.log
+startup.log
+
+# dev logs
+dev-*.log
+srv-*.log
+npx-*.log
+next-dev-*.log
+
 # vercel
 .vercel
 

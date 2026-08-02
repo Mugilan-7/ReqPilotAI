@@ -228,7 +228,7 @@ export function ProjectForm({ open, onClose, onSubmit, initialData, templates }:
                     )}
                   >
                     {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                    {isEdit ? 'Save Changes' : 'Create Project'}
+                    {isEdit ? 'Save Changes' : saving ? 'Creating Project…' : 'Create Project'}
                   </button>
                 </div>
               </form>

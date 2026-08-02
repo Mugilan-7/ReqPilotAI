@@ -129,7 +129,7 @@ export function TemplatesSection() {
                 variant="outline"
                 size="sm"
                 className="h-9 w-full text-xs transition-all duration-300 group-hover:border-purple-500/30 group-hover:bg-purple-500/5"
-                onClick={() => router.push('/dashboard/create-project')}
+                onClick={() => router.push('/signup')}
               >
                 Generate Project
               </Button>

@@ -106,5 +106,5 @@ function generateWavePath(amplitude: number, isSpeech: boolean): string {
     points.push(`${x},${y}`)
   }
 
-  return `M0,40 Q${points.slice(1, 20).join(' ')} T${w},40`
+  return `M${points.join(' L')}`
 }

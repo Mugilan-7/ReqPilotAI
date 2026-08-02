@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import { Providers } from '@/components/providers'
+import { siteConfig } from '@/lib/site-config'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -28,24 +29,23 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: 'ReqPilot AI — Intelligent Requirements Management',
-    template: '%s | ReqPilot AI',
+    default: `${siteConfig.name} — Intelligent Requirements Management`,
+    template: `%s | ${siteConfig.name}`,
   },
-  description:
-    'Ship better products with AI-powered requirements management. Generate comprehensive specs in seconds, not weeks.',
+  description: siteConfig.description,
   keywords: ['requirements', 'management', 'AI', 'project', 'SaaS'],
-  authors: [{ name: 'ReqPilot AI' }],
+  authors: [{ name: siteConfig.name }],
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    siteName: 'ReqPilot AI',
-    title: 'ReqPilot AI — Intelligent Requirements Management',
-    description: 'Ship better products with AI-powered requirements management.',
+    siteName: siteConfig.name,
+    title: `${siteConfig.name} — Intelligent Requirements Management`,
+    description: siteConfig.description,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ReqPilot AI — Intelligent Requirements Management',
-    description: 'Ship better products with AI-powered requirements management.',
+    title: `${siteConfig.name} — Intelligent Requirements Management`,
+    description: siteConfig.description,
   },
   robots: { index: true, follow: true },
 }

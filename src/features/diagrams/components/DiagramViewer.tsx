@@ -1,46 +1,31 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
-import mermaid from 'mermaid'
 import { toPng, toSvg } from 'html-to-image'
 import { jsPDF } from 'jspdf'
-import { Image as ImageIcon, FileCode, FileText, Loader2, Maximize2, Minimize2 } from 'lucide-react'
-
-mermaid.initialize({
-  startOnLoad: false,
-  theme: 'base',
-  themeVariables: {
-    primaryColor: '#7c3aed',
-    primaryBorderColor: '#6d28d9',
-    primaryTextColor: '#e2e8f0',
-    lineColor: '#64748b',
-    secondaryColor: '#1e293b',
-    tertiaryColor: '#0f172a',
-    background: 'transparent',
-    mainBkg: '#1e293b',
-    nodeBorder: '#334155',
-    clusterBkg: '#0f172a',
-    clusterBorder: '#1e293b',
-    titleColor: '#e2e8f0',
-    edgeLabelBackground: '#1e293b',
-    nodeTextColor: '#e2e8f0',
-  },
-  flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' },
-  sequence: { useMaxWidth: true, showSequenceNumbers: true },
-  state: { useMaxWidth: true },
-  er: { useMaxWidth: true },
-})
+import {
+  Image as ImageIcon,
+  FileCode,
+  FileText,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Code2,
+} from 'lucide-react'
 
 interface DiagramViewerProps {
   code: string
   title: string
 }
 
+const FRIENDLY_ERROR = 'Unable to generate a valid diagram. Retry.'
+
 export function DiagramViewer({ code, title }: DiagramViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [rendering, setRendering] = useState(true)
   const [error, setError] = useState('')
   const [fullscreen, setFullscreen] = useState(false)
+  const [viewSource, setViewSource] = useState(false)
   const [exporting, setExporting] = useState<'png' | 'svg' | 'pdf' | null>(null)
   const renderIdRef = useRef(0)
 
@@ -50,6 +35,44 @@ export function DiagramViewer({ code, title }: DiagramViewerProps) {
 
     const doRender = async () => {
       if (!containerRef.current || cancelled) return
+      const mermaid = (await import('mermaid')).default
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'base',
+        themeVariables: {
+          primaryColor: '#7c3aed',
+          primaryBorderColor: '#6d28d9',
+          primaryTextColor: '#e2e8f0',
+          lineColor: '#64748b',
+          secondaryColor: '#1e293b',
+          tertiaryColor: '#0f172a',
+          background: 'transparent',
+          mainBkg: '#1e293b',
+          nodeBorder: '#334155',
+          clusterBkg: '#0f172a',
+          clusterBorder: '#1e293b',
+          titleColor: '#e2e8f0',
+          edgeLabelBackground: '#1e293b',
+          nodeTextColor: '#e2e8f0',
+        },
+        flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' },
+        sequence: { useMaxWidth: true, showSequenceNumbers: true },
+        state: { useMaxWidth: true },
+        er: { useMaxWidth: true },
+        securityLevel: 'strict',
+      })
+
+      try {
+        await mermaid.parse(code)
+      } catch (parseErr) {
+        if (!cancelled) {
+          console.error('[DiagramViewer] mermaid.parse failed:', parseErr)
+          setError(FRIENDLY_ERROR)
+          setRendering(false)
+        }
+        return
+      }
+
       containerRef.current.innerHTML = `<div class="mermaid" id="${id}">${code}</div>`
 
       try {
@@ -61,10 +84,12 @@ export function DiagramViewer({ code, title }: DiagramViewerProps) {
           svgEl.style.maxWidth = '100%'
           svgEl.style.height = 'auto'
         }
+        setError('')
         setRendering(false)
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to render diagram')
+          console.error('[DiagramViewer] mermaid.render failed:', err)
+          setError(FRIENDLY_ERROR)
           setRendering(false)
         }
       }
@@ -191,6 +216,20 @@ export function DiagramViewer({ code, title }: DiagramViewerProps) {
             )}
             PDF
           </button>
+          <span className="bg-border/50 mx-1 h-5 w-px" />
+          <button
+            onClick={() => setViewSource(!viewSource)}
+            className={cn(
+              'flex h-8 items-center gap-1.5 rounded-lg px-3 text-[10px] font-medium transition-colors',
+              viewSource
+                ? 'bg-accent text-foreground'
+                : 'text-muted-foreground hover:text-foreground hover:bg-accent/50',
+            )}
+            title="View Source"
+          >
+            <Code2 className="h-3 w-3" />
+            Source
+          </button>
         </div>
       </div>
 
@@ -213,13 +252,19 @@ export function DiagramViewer({ code, title }: DiagramViewerProps) {
           </div>
         )}
 
-        <div
-          ref={containerRef}
-          className={cn(
-            'flex w-full justify-center transition-opacity',
-            rendering && 'absolute opacity-0',
-          )}
-        />
+        {viewSource && !error ? (
+          <pre className="text-muted-foreground max-h-[60vh] w-full overflow-auto rounded-xl border border-zinc-800 bg-zinc-950/60 p-4 text-left font-mono text-xs leading-relaxed">
+            {code}
+          </pre>
+        ) : (
+          <div
+            ref={containerRef}
+            className={cn(
+              'flex w-full justify-center transition-opacity',
+              rendering && 'absolute opacity-0',
+            )}
+          />
+        )}
       </div>
     </div>
   )

@@ -1,25 +1,31 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { hashPassword } from '@/lib/auth'
-import { InvalidTokenError, handleAuthError } from '@/lib/auth/errors'
+import { handleAuthError, InvalidTokenError } from '@/lib/auth/errors'
+import { resetPasswordSchema } from '@/lib/validations/auth'
+import { rateLimit } from '@/lib/rate-limit'
 
 export async function POST(req: NextRequest) {
   try {
-    const { email, token, password } = await req.json()
-
-    if (!email || !token || !password) {
+    const ip = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown'
+    const rl = rateLimit({ interval: 60 * 1000, maxRequests: 5, key: `reset-password:${ip}` })
+    if (!rl.allowed) {
       return Response.json(
-        { success: false, error: 'Email, token, and password are required' },
+        { success: false, error: 'Too many requests. Try again later.' },
+        { status: 429 },
+      )
+    }
+
+    const body = await req.json()
+    const parsed = resetPasswordSchema.safeParse(body)
+    if (!parsed.success) {
+      return Response.json(
+        { success: false, error: parsed.error.issues[0].message },
         { status: 400 },
       )
     }
 
-    if (password.length < 8) {
-      return Response.json(
-        { success: false, error: 'Password must be at least 8 characters' },
-        { status: 400 },
-      )
-    }
+    const { email, token, password } = parsed.data
 
     const user = await prisma.user.findUnique({ where: { email } })
     if (!user || !user.resetToken || !user.resetTokenExp) throw new InvalidTokenError()

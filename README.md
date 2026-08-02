@@ -58,7 +58,7 @@ src/
 
 - Node.js 18+ 
 - npm or yarn
-- PostgreSQL database
+- MongoDB (Atlas cluster or local instance)
 
 ### Installation
 
@@ -74,23 +74,16 @@ src/
    ```
 
 3. **Set up environment variables**
-   Create a `.env` file in the root directory:
+   Copy `.env.example` to `.env` and fill in your credentials:
    ```env
-   DATABASE_URL=your_postgresql_connection_string
-   NEXTAUTH_SECRET=your_secret_key
-   NEXTAUTH_URL=http://localhost:3000
+   MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/?appName=<cluster>
+   JWT_SECRET=your_jwt_secret
+   GEMINI_API_KEY=your_gemini_api_key
    GOOGLE_CLIENT_ID=your_google_client_id
    GOOGLE_CLIENT_SECRET=your_google_client_secret
-   JWT_SECRET=your_jwt_secret
    ```
 
-4. **Initialize the database**
-   ```bash
-   npm run db:generate
-   npm run db:push
-   ```
-
-5. **Start the development server**
+4. **Start the development server**
    ```bash
    npm run dev
    ```

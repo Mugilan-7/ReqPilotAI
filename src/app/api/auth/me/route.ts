@@ -1,10 +1,11 @@
+import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
 import { handleAuthError, UnauthorizedError } from '@/lib/auth/errors'
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const session = await getSession()
+    const session = await getSession(req)
     if (!session) throw new UnauthorizedError()
 
     const user = await prisma.user.findUnique({
