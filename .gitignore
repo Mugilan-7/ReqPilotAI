@@ -49,3 +49,17 @@ next-dev-*.log
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Development/server logs
+*.log
+*.log.err
+server-log.txt
+server-out.txt
+server-output.txt
+dev-output.log.err
+
+.env
+.env.local
+.env.*.local
+node_modules/
+.next/
