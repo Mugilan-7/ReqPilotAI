@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { signToken, setSessionCookie, createSession } from '@/lib/auth'
 import { handleAuthError } from '@/lib/auth/errors'
+import { buildAppUrl } from '@/lib/app-url'
 
 export async function GET(req: NextRequest) {
   try {
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
 
     const clientId = process.env.GOOGLE_CLIENT_ID
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET
-    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/auth/google/callback`
+    const redirectUri = buildAppUrl('/api/auth/google/callback', req.url)
 
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',

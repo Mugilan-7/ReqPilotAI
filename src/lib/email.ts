@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import { getAppBaseUrl } from '@/lib/app-url'
 
 let _transporter: nodemailer.Transporter | null = null
 
@@ -18,7 +19,7 @@ export function getSmtpConfig(): SmtpConfig {
   const user = process.env.SMTP_USER || ''
   const pass = process.env.SMTP_PASS || ''
   const from = process.env.SMTP_FROM || user || 'noreply@reqpilot.ai'
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+  const appUrl = getAppBaseUrl()
 
   return {
     host,

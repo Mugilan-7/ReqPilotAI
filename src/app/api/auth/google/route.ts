@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { signToken, setSessionCookie, createSession } from '@/lib/auth'
 import { handleAuthError } from '@/lib/auth/errors'
 import { googleLoginSchema } from '@/lib/validations/auth'
+import { buildAppUrl } from '@/lib/app-url'
 
 const IS_DEV = process.env.NODE_ENV !== 'production'
 
@@ -15,7 +16,7 @@ function isPlaceholder(val: string | undefined) {
 export async function GET(req: NextRequest) {
   try {
     const clientId = process.env.GOOGLE_CLIENT_ID
-    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/auth/google/callback`
+    const redirectUri = buildAppUrl('/api/auth/google/callback', req.url)
 
     if (isPlaceholder(clientId)) {
       if (!IS_DEV) {
